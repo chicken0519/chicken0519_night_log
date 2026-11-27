@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>밤의 기록 — 나만의 감성 일기장</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            night: {
+              bg: '#181B23',       // 적당히 어두운 미드나잇 슬레이트 배경
+              surface: '#222631',  // 카드 및 컨테이너 표면
+              elevated: '#292E3C', // 호버 및 입력창 배경
+              border: '#313748',   // 은은한 테두리
+              text: '#E6E8EE',     // 부드러운 메인 텍스트
+              muted: '#949BA8',    // 보조 텍스트
+              subtle: '#687080',   // 수정일 등 작은 메타 텍스트
+              accent: '#7C9EFF',   // 은은한 달빛 블루 포인트
+              accentHover: '#94B0FF',
+              warm: '#E5B567',     // 따뜻한 별빛 앰버 포인트
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #181B23;
+      color: #E6E8EE;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 커스텀 스크롤바 (밤 테마 조화) */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #181B23;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #313748;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #434B61;
+    }
+    /* 부드러운 페이드 애니메이션 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-night-accent/30 selection:text-white">
+
+  <!-- 상단 네비게이션 바 -->
+  <header class="sticky top-0 z-30 bg-night-bg/90 backdrop-blur-md border-b border-night-border">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- 브랜드 로고 -->
+      <div class="flex items-center gap-2.5 cursor-pointer" id="brandHomeBtn">
+        <div class="w-9 h-9 rounded-xl bg-night-surface border border-night-border flex items-center justify-center shadow-inner">
+          <!-- 초승달 & 별 아이콘 -->
+          <svg class="w-5 h-5 text-night-warm" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-night-text leading-tight">밤의 기록</h1>
+          <p class="text-[11px] text-night-muted hidden sm:block">오늘의 마음을 조용히 담아두는 공간</p>
+        </div>
+      </div>
+
+      <!-- 우측 액션 영역: 동기화 상태 & 계정/새 일기 버튼 -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- 계정/기기 동기화 안내 버튼 -->
+        <button
+          id="accountModalBtn"
+          type="button"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-night-surface hover:bg-night-elevated border border-night-border text-xs text-night-muted hover:text-night-text transition"
+          title="PC 및 휴대폰 기기 동기화 설정"
+        >
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="accountStatusText" class="max-w-[90px] sm:max-w-[140px] truncate">동기화 연결됨</span>
+        </button>
+
+        <!-- 새 일기 쓰기 버튼 -->
+        <button
+          id="openWriteBtn"
+          type="button"
+          class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-night-accent hover:bg-night-accentHover text-night-bg font-semibold text-xs sm:text-sm shadow-md shadow-night-accent/10 transition active:scale-[0.98]"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>일기 쓰기</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 컨테이너 -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- 상단 요약 및 검색 바 -->
+    <section class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p id="todayHeaderDate" class="text-xs sm:text-sm text-night-warm font-medium mb-0.5"></p>
+        <p class="text-xs text-night-muted">
+          총 <span id="diaryCount" class="text-night-text font-semibold">0</span>편의 기록이 안전하게 보관되어 있습니다.
+        </p>
+      </div>
+
+      <!-- 검색 입력창 -->
+      <div class="relative w-full sm:w-64">
+        <svg class="w-4 h-4 text-night-subtle absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="제목, 내용, 기분 검색..."
+          class="w-full pl-9 pr-8 py-2 rounded-xl bg-night-surface border border-night-border text-sm text-night-text placeholder-night-subtle focus:outline-none focus:border-night-accent transition"
+        />
+        <button
+          id="clearSearchBtn"
+          type="button"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-night-subtle hover:text-night-text p-1"
+          aria-label="검색어 지우기"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 일기 작성 / 수정 폼 섹션 (토글 가능) -->
+    <section id="editorSection" class="hidden mb-8 animate-fade-in">
+      <div class="bg-night-surface border border-night-border rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center justify-between pb-4 mb-4 border-b border-night-border">
+          <div>
+            <h2 id="editorTitle" class="text-base sm:text-lg font-semibold text-night-text">새 일기 작성</h2>
+            <p id="editorDateHint" class="text-xs text-night-muted mt-0.5">저장하는 현재 시각이 작성일로 기록됩니다.</p>
+          </div>
+          <button
+            id="closeEditorBtn"
+            type="button"
+            class="p-2 rounded-xl text-night-muted hover:text-night-text hover:bg-night-elevated transition"
+            aria-label="작성창 닫기"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="diaryForm" class="space-y-4">
+          <input type="hidden" id="editingDiaryId" value="" />
+
+          <!-- 오늘의 기분 / 밤의 분위기 선택 -->
+          <div>
+            <label class="block text-xs font-medium text-night-muted mb-2">오늘 밤의 기분</label>
+            <div id="moodSelector" class="flex flex-wrap gap-2">
+              <button type="button" data-mood="🌙 차분함" class="mood-btn px-3 py-1.5 rounded-xl text-xs border border-night-accent bg-night-accent/15 text-night-accent font-medium transition">🌙 차분함</button>
+              <button type="button" data-mood="✨ 뿌듯함" class="mood-btn px-3 py-1.5 rounded-xl text-xs border border-night-border bg-night-elevated text-night-muted hover:text-night-text transition">✨ 뿌듯함</button>
+              <button type="button" data-mood="☕ 여유로움" class="mood-btn px-3 py-1.5 rounded-xl text-xs border border-night-border bg-night-elevated text-night-muted hover:text-night-text transition">☕ 여유로움</button>
+              <button type="button" data-mood="💭 생각많음" class="mood-btn px-3 py-1.5 rounded-xl text-xs border border-night-border bg-night-elevated text-night-muted hover:text-night-text transition">💭 생각많음</button>
+              <button type="button" data-mood="🌧️ 지침" class="mood-btn px-3 py-1.5 rounded-xl text-xs border border-night-border bg-night-elevated text-night-muted hover:text-night-text transition">🌧️ 지침</button>
+              <button type="button" data-mood="💛 감사함" class="mood-btn px-3 py-1.5 rounded-xl text-xs border border-night-border bg-night-elevated text-night-muted hover:text-night-text transition">💛 감사함</button>
+            </div>
+          </div>
+
+          <!-- 일기 제목 -->
+          <div>
+            <label for="inputTitle" class="block text-xs font-medium text-night-muted mb-1.5">제목</label>
+            <input
+              id="inputTitle"
+              type="text"
+              required
+              maxlength="100"
+              placeholder="오늘 하루를 한 줄로 표현한다면..."
+              class="w-full px-4 py-2.5 rounded-xl bg-night-elevated border border-night-border text-sm sm:text-base text-night-text placeholder-night-subtle focus:outline-none focus:border-night-accent transition"
+            />
+          </div>
+
+          <!-- 일기 본문 -->
+          <div>
+            <label for="inputContent" class="block text-xs font-medium text-night-muted mb-1.5">내용</label>
+            <textarea
+              id="inputContent"
+              required
+              rows="7"
+              placeholder="오늘 있었던 일, 스쳐 지나간 생각들을 자유롭게 적어보세요. 브라우저를 닫아도 안전하게 남아있습니다."
+              class="w-full px-4 py-3 rounded-xl bg-night-elevated border border-night-border text-sm sm:text-base text-night-text placeholder-night-subtle leading-relaxed focus:outline-none focus:border-night-accent transition resize-y"
+            ></textarea>
+          </div>
+
+          <!-- 하단 버튼 -->
+          <div class="flex items-center justify-end gap-2.5 pt-2">
+            <button
+              id="cancelEditorBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-night-elevated hover:bg-night-border text-night-muted hover:text-night-text text-xs sm:text-sm font-medium transition"
+            >
+              취소
+            </button>
+            <button
+              id="saveDiaryBtn"
+              type="submit"
+              class="px-5 py-2.5 rounded-xl bg-night-accent hover:bg-night-accentHover text-night-bg font-semibold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5"
+            >
+              <span>기록 저장하기</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 로딩 상태 표시 -->
+    <div id="loadingState" class="py-16 flex flex-col items-center justify-center text-night-muted">
+      <div class="w-8 h-8 border-2 border-night-accent border-t-transparent rounded-full animate-spin mb-3"></div>
+      <p class="text-sm">일기장을 불러오는 중입니다...</p>
+    </div>
+
+    <!-- 빈 상태 안내 -->
+    <div id="emptyState" class="hidden py-16 px-4 text-center bg-night-surface/50 border border-dashed border-night-border rounded-2xl">
+      <div class="w-12 h-12 rounded-2xl bg-night-surface border border-night-border flex items-center justify-center mx-auto mb-3 text-night-warm">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>
+      </div>
+      <h3 id="emptyStateTitle" class="text-base font-medium text-night-text mb-1">아직 작성된 일기가 없습니다</h3>
+      <p id="emptyStateDesc" class="text-xs sm:text-sm text-night-muted mb-5">오늘 밤의 첫 번째 이야기를 기록해 보세요. 내일 다시 찾아와도 그대로 남아있습니다.</p>
+      <button
+        id="emptyWriteBtn"
+        type="button"
+        class="px-4 py-2.5 rounded-xl bg-night-accent hover:bg-night-accentHover text-night-bg font-semibold text-xs sm:text-sm transition"
+      >
+        첫 일기 작성하기
+      </button>
+    </div>
+
+    <!-- 일기 목록 리스트 (최신순 정렬) -->
+    <section id="diaryList" class="space-y-4"></section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-night-border/60 py-6 mt-10">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-night-subtle">
+      <p>밤의 기록 · 작성한 모든 일기는 클라우드에 안전하게 저장됩니다.</p>
+      <p>PC와 휴대폰에서 언제든 이어서 확인하세요.</p>
+    </div>
+  </footer>
+
+  <!-- 일기 상세 보기 모달 -->
+  <div id="detailModal" class="hidden fixed inset-0 z-40 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-night-surface border border-night-border rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl animate-fade-in">
+      <!-- 모달 헤더: 날짜 및 마지막 수정일 표기 -->
+      <div class="p-5 sm:p-6 border-b border-night-border flex items-start justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="detailMood" class="px-2.5 py-0.5 rounded-lg bg-night-elevated border border-night-border text-xs text-night-warm font-medium"></span>
+            <!-- 최초 작성 날짜 -->
+            <span id="detailCreatedDate" class="text-sm sm:text-base font-semibold text-night-text"></span>
+          </div>
+          <!-- 바로 아래 작은 글씨로 마지막 수정 날짜 표기 -->
+          <p id="detailUpdatedDate" class="text-xs text-night-subtle"></p>
+        </div>
+
+        <button
+          id="closeDetailModalBtn"
+          type="button"
+          class="p-2 rounded-xl text-night-muted hover:text-night-text hover:bg-night-elevated transition shrink-0"
+          aria-label="상세창 닫기"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 모달 본문 -->
+      <div class="p-5 sm:p-6 overflow-y-auto flex-1 space-y-4">
+        <h3 id="detailTitle" class="text-lg sm:text-xl font-bold text-night-text leading-snug"></h3>
+        <div id="detailContent" class="text-sm sm:text-base text-night-text/90 leading-relaxed whitespace-pre-wrap break-words"></div>
+      </div>
+
+      <!-- 모달 하단 수정/삭제 버튼 -->
+      <div class="p-4 sm:px-6 border-t border-night-border bg-night-bg/40 rounded-b-2xl flex items-center justify-between gap-3">
+        <button
+          id="deleteDiaryBtn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30 transition flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+          <span>삭제</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="editFromDetailBtn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-night-accent hover:bg-night-accentHover text-night-bg font-semibold text-xs sm:text-sm transition flex items-center gap-1.5"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg>
+            <span>수정하기</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 삭제 확인 커스텀 모달 (alert/confirm 대체) -->
+  <div id="confirmDeleteModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-night-surface border border-night-border rounded-2xl max-w-sm w-full p-6 shadow-2xl animate-fade-in">
+      <h3 class="text-base font-semibold text-night-text mb-2">일기를 삭제할까요?</h3>
+      <p class="text-xs sm:text-sm text-night-muted mb-6 leading-relaxed">삭제된 일기는 다시 복구할 수 없습니다. 정말로 지우시겠습니까?</p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button
+          id="cancelDeleteBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-night-elevated hover:bg-night-border text-night-muted hover:text-night-text text-xs sm:text-sm font-medium transition"
+        >
+          취소
+        </button>
+        <button
+          id="confirmDeleteBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-semibold transition"
+        >
+          삭제하기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PC & 휴대폰 기기 간 동기화 안내 / 계정 연결 모달 -->
+  <div id="accountModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-night-surface border border-night-border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-night-border">
+        <h3 class="text-base font-semibold text-night-text">PC · 휴대폰 기기 간 동기화</h3>
+        <button id="closeAccountModalBtn" type="button" class="p-1.5 rounded-lg text-night-muted hover:text-night-text hover:bg-night-elevated">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-4 text-xs sm:text-sm text-night-muted">
+        <p class="leading-relaxed">
+          작성하신 일기는 서버에 자동 저장되므로 <strong class="text-night-text">브라우저를 닫았다가 다음 날 열어도 그대로 유지</strong>됩니다.
+        </p>
+
+        <!-- 현재 사용자 고유 코드 표시 -->
+        <div class="p-3.5 rounded-xl bg-night-bg border border-night-border space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-night-subtle">내 일기장 고유 식별 코드 (User ID)</span>
+            <button id="copyUidBtn" type="button" class="text-xs text-night-accent hover:underline font-medium">복사하기</button>
+          </div>
+          <p id="displayUserId" class="font-mono text-xs text-night-text break-all select-all">연결 확인 중...</p>
+        </div>
+
+        <!-- 이메일/비밀번호 계정 연결 옵션 (다른 기기에서 동일 계정 로그인용) -->
+        <div id="authLinkSection" class="pt-2 border-t border-night-border space-y-3">
+          <p class="text-xs text-night-text font-medium">다른 기기(휴대폰/PC)에서도 내 일기장 열기</p>
+          <p class="text-xs text-night-muted leading-relaxed">
+            이메일과 비밀번호를 등록해 두면 휴대폰이나 다른 PC에서 같은 계정으로 로그인하여 일기를 이어서 보고 쓸 수 있습니다.
+          </p>
+
+          <form id="authForm" class="space-y-2.5">
+            <input
+              id="authEmail"
+              type="email"
+              required
+              placeholder="이메일 주소 (예: mydiary@example.com)"
+              class="w-full px-3.5 py-2 rounded-xl bg-night-elevated border border-night-border text-xs sm:text-sm text-night-text placeholder-night-subtle focus:outline-none focus:border-night-accent"
+            />
+            <input
+              id="authPassword"
+              type="password"
+              required
+              minlength="6"
+              placeholder="비밀번호 (6자 이상)"
+              class="w-full px-3.5 py-2 rounded-xl bg-night-elevated border border-night-border text-xs sm:text-sm text-night-text placeholder-night-subtle focus:outline-none focus:border-night-accent"
+            />
+            <div class="flex gap-2 pt-1">
+              <button
+                id="linkAccountBtn"
+                type="submit"
+                data-action="link"
+                class="flex-1 py-2 rounded-xl bg-night-accent hover:bg-night-accentHover text-night-bg font-semibold text-xs transition"
+              >
+                현재 일기장에 계정 등록
+              </button>
+              <button
+                id="loginAccountBtn"
+                type="button"
+                class="flex-1 py-2 rounded-xl bg-night-elevated hover:bg-night-border text-night-text font-medium text-xs transition"
+              >
+                기존 계정으로 로그인
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- 이미 이메일 계정으로 로그인된 경우 표시 -->
+        <div id="loggedInSection" class="hidden pt-2 border-t border-night-border flex items-center justify-between">
+          <div>
+            <p class="text-xs text-night-subtle">연결된 동기화 계정</p>
+            <p id="loggedInEmail" class="text-xs sm:text-sm text-night-text font-medium"></p>
+          </div>
+          <button
+            id="logoutBtn"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-night-elevated hover:bg-night-border text-xs text-night-muted hover:text-night-text transition"
+          >
+            로그아웃
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 하단 토스트 알림 메시지 -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastMessage" class="px-4 py-2.5 rounded-xl bg-night-elevated border border-night-border text-night-text text-xs sm:text-sm shadow-xl"></div>
+  </div>
+
+  <!-- Firebase SDK & 애플리케이션 로직 -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged,
+      EmailAuthProvider,
+      linkWithCredential,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // 환경 변수 초기화
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'night-diary-app';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // 애플리케이션 상태 관리
+    let currentUser = null;
+    let unsubscribeDiaries = null;
+    let allDiaries = [];
+    let selectedMood = '🌙 차분함';
+    let currentDetailDiary = null;
+    let searchQuery = '';
+
+    // DOM 요소 참조
+    const todayHeaderDate = document.getElementById('todayHeaderDate');
+    const diaryCount = document.getElementById('diaryCount');
+    const diaryList = document.getElementById('diaryList');
+    const loadingState = document.getElementById('loadingState');
+    const emptyState = document.getElementById('emptyState');
+    const emptyStateTitle = document.getElementById('emptyStateTitle');
+    const emptyStateDesc = document.getElementById('emptyStateDesc');
+
+    const editorSection = document.getElementById('editorSection');
+    const editorTitle = document.getElementById('editorTitle');
+    const editorDateHint = document.getElementById('editorDateHint');
+    const editingDiaryId = document.getElementById('editingDiaryId');
+    const diaryForm = document.getElementById('diaryForm');
+    const inputTitle = document.getElementById('inputTitle');
+    const inputContent = document.getElementById('inputContent');
+    const saveDiaryBtn = document.getElementById('saveDiaryBtn');
+
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    const detailModal = document.getElementById('detailModal');
+    const detailMood = document.getElementById('detailMood');
+    const detailCreatedDate = document.getElementById('detailCreatedDate');
+    const detailUpdatedDate = document.getElementById('detailUpdatedDate');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailContent = document.getElementById('detailContent');
+
+    const confirmDeleteModal = document.getElementById('confirmDeleteModal');
+    const accountModal = document.getElementById('accountModal');
+    const displayUserId = document.getElementById('displayUserId');
+    const accountStatusText = document.getElementById('accountStatusText');
+    const authLinkSection = document.getElementById('authLinkSection');
+    const loggedInSection = document.getElementById('loggedInSection');
+    const loggedInEmail = document.getElementById('loggedInEmail');
+
+    // 한국어 날짜/시간 포맷터
+    function formatKoreanDateTime(timestampMs, includeWeekday = true) {
+      if (!timestampMs) return '';
+      const date = new Date(timestampMs);
+      const year = date.getFullYear();
+      const month = date.getMonth() + 1;
+      const day = date.getDate();
+      const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+      const weekday = weekdays[date.getDay()];
+
+      let hours = date.getHours();
+      const minutes = String(date.getMinutes()).padStart(2, '0');
+      const ampm = hours >= 12 ? '오후' : '오전';
+      hours = hours % 12;
+      if (hours === 0) hours = 12;
+
+      if (includeWeekday) {
+        return `${year}년 ${month}월 ${day}일 (${weekday}) ${ampm} ${hours}:${minutes}`;
+      }
+      return `${year}년 ${month}월 ${day}일 ${ampm} ${hours}:${minutes}`;
+    }
+
+    // 상단 오늘 날짜 표시
+    function renderTodayHeader() {
+      const now = new Date();
+      const weekdays = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+      todayHeaderDate.textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${weekdays[now.getDay()]} 밤`;
+    }
+
+    // 토스트 알림 표시
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
+      toastMessage.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2600);
+    }
+
+    // 기분 태그 UI 업데이트
+    function updateMoodSelection(mood) {
+      selectedMood = mood;
+      document.querySelectorAll('.mood-btn').forEach((btn) => {
+        if (btn.dataset.mood === mood) {
+          btn.className = 'mood-btn px-3 py-1.5 rounded-xl text-xs border border-night-accent bg-night-accent/15 text-night-accent font-medium transition';
+        } else {
+          btn.className = 'mood-btn px-3 py-1.5 rounded-xl text-xs border border-night-border bg-night-elevated text-night-muted hover:text-night-text transition';
+        }
+      });
+    }
+
+    // 작성 에디터 열기 (새 작성 또는 수정)
+    function openEditor(diaryToEdit = null) {
+      editorSection.classList.remove('hidden');
+      if (diaryToEdit) {
+        editorTitle.textContent = '일기 수정하기';
+        editorDateHint.textContent = `최초 작성일(${formatKoreanDateTime(diaryToEdit.createdAt)})은 유지되며, 수정일만 현재 시각으로 갱신됩니다.`;
+        editingDiaryId.value = diaryToEdit.id;
+        inputTitle.value = diaryToEdit.title;
+        inputContent.value = diaryToEdit.content;
+        updateMoodSelection(diaryToEdit.mood || '🌙 차분함');
+        saveDiaryBtn.innerHTML = '<span>수정 내용 저장</span>';
+      } else {
+        editorTitle.textContent = '새 일기 작성';
+        editorDateHint.textContent = '저장하는 현재 시각이 작성일로 기록됩니다.';
+        editingDiaryId.value = '';
+        inputTitle.value = '';
+        inputContent.value = '';
+        updateMoodSelection('🌙 차분함');
+        saveDiaryBtn.innerHTML = '<span>기록 저장하기</span>';
+      }
+      editorSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => inputTitle.focus(), 150);
+    }
+
+    function closeEditor() {
+      editorSection.classList.add('hidden');
+      editingDiaryId.value = '';
+      diaryForm.reset();
+    }
+
+    // 일기 목록 렌더링 (최신순 정렬 보장)
+    function renderDiaries() {
+      loadingState.classList.add('hidden');
+
+      // 검색어 필터링
+      const keyword = searchQuery.trim().toLowerCase();
+      const filtered = keyword
+        ? allDiaries.filter(
+            (d) =>
+              (d.title && d.title.toLowerCase().includes(keyword)) ||
+              (d.content && d.content.toLowerCase().includes(keyword)) ||
+              (d.mood && d.mood.toLowerCase().includes(keyword))
+          )
+        : allDiaries;
+
+      diaryCount.textContent = allDiaries.length;
+
+      if (filtered.length === 0) {
+        diaryList.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        if (keyword) {
+          emptyStateTitle.textContent = `'${searchQuery}'에 대한 검색 결과가 없습니다`;
+          emptyStateDesc.textContent = '다른 키워드로 검색해 보세요.';
+          document.getElementById('emptyWriteBtn').classList.add('hidden');
+        } else {
+          emptyStateTitle.textContent = '아직 작성된 일기가 없습니다';
+          emptyStateDesc.textContent = '오늘 밤의 첫 번째 이야기를 기록해 보세요. 내일 다시 찾아와도 그대로 남아있습니다.';
+          document.getElementById('emptyWriteBtn').classList.remove('hidden');
+        }
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      diaryList.innerHTML = '';
+
+      filtered.forEach((diary) => {
+        const card = document.createElement('article');
+        card.className =
+          'group bg-night-surface hover:bg-night-elevated/80 border border-night-border hover:border-night-accent/40 rounded-2xl p-5 sm:p-6 transition cursor-pointer shadow-sm animate-fade-in';
+
+        const createdText = formatKoreanDateTime(diary.createdAt, true);
+        const updatedText = formatKoreanDateTime(diary.updatedAt || diary.createdAt, false);
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div>
+              <!-- 최초 저장한 메인 날짜 -->
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm sm:text-base font-semibold text-night-text group-hover:text-night-accent transition">
+                  ${escapeHtml(createdText)}
+                </span>
+              </div>
+              <!-- 바로 아래 작은 글씨로 마지막으로 수정한 날짜 표기 -->
+              <p class="text-xs text-night-subtle mt-0.5">
+                마지막 수정: ${escapeHtml(updatedText)}
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-night-bg/80 border border-night-border text-xs text-night-warm shrink-0">
+              ${escapeHtml(diary.mood || '🌙 차분함')}
+            </span>
+          </div>
+
+          <h3 class="text-base sm:text-lg font-bold text-night-text mb-1.5 line-clamp-1">
+            ${escapeHtml(diary.title)}
+          </h3>
+          <p class="text-xs sm:text-sm text-night-muted leading-relaxed line-clamp-3 whitespace-pre-line">
+            ${escapeHtml(diary.content)}
+          </p>
+        `;
+
+        card.addEventListener('click', () => openDetailModal(diary));
+        diaryList.appendChild(card);
+      });
+    }
+
+    // XSS 방지용 HTML 이스케이프
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 상세 보기 모달 열기
+    function openDetailModal(diary) {
+      currentDetailDiary = diary;
+      detailMood.textContent = diary.mood || '🌙 차분함';
+      detailCreatedDate.textContent = formatKoreanDateTime(diary.createdAt, true);
+      detailUpdatedDate.textContent = `마지막 수정: ${formatKoreanDateTime(diary.updatedAt || diary.createdAt, false)}`;
+      detailTitle.textContent = diary.title;
+      detailContent.textContent = diary.content;
+      detailModal.classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      detailModal.classList.add('hidden');
+      currentDetailDiary = null;
+    }
+
+    // Firestore 실시간 구독 설정 (사용자별 경로 /artifacts/{appId}/users/{userId}/diaries)
+    function subscribeToUserDiaries(user) {
+      if (unsubscribeDiaries) {
+        unsubscribeDiaries();
+        unsubscribeDiaries = null;
+      }
+
+      if (!user) return;
+
+      const diariesRef = collection(db, 'artifacts', appId, 'users', user.uid, 'diaries');
+
+      unsubscribeDiaries = onSnapshot(
+        diariesRef,
+        (snapshot) => {
+          const items = [];
+          snapshot.forEach((docSnap) => {
+            items.push({ id: docSnap.id, ...docSnap.data() });
+          });
+
+          // 오늘 저장한 일기가 어제 저장한 일기보다 우선(맨 위)하도록 createdAt 내림차순 정렬
+          items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+          allDiaries = items;
+          renderDiaries();
+        },
+        (error) => {
+          console.error('일기 데이터 불러오기 오류:', error);
+          loadingState.classList.add('hidden');
+          showToast('일기를 불러오는 중 문제가 발생했습니다.');
+        }
+      );
+    }
+
+    // 일기 저장 (새로 작성 또는 수정)
+    diaryForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) {
+        showToast('사용자 연결을 확인하는 중입니다. 잠시 후 다시 시도해 주세요.');
+        return;
+      }
+
+      const title = inputTitle.value.trim();
+      const content = inputContent.value.trim();
+      if (!title || !content) return;
+
+      const editId = editingDiaryId.value;
+      const now = Date.now();
+
+      saveDiaryBtn.disabled = true;
+      saveDiaryBtn.classList.add('opacity-60');
+
+      try {
+        if (editId) {
+          // 기존 일기 수정: 최초 작성일(createdAt)은 유지하고 updatedAt만 현재 시각으로 갱신
+          const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'diaries', editId);
+          await updateDoc(docRef, {
+            title,
+            content,
+            mood: selectedMood,
+            updatedAt: now
+          });
+          showToast('일기가 수정되었습니다.');
+        } else {
+          // 새 일기 작성: createdAt과 updatedAt 모두 현재 시각으로 저장
+          const diariesRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'diaries');
+          await addDoc(diariesRef, {
+            title,
+            content,
+            mood: selectedMood,
+            createdAt: now,
+            updatedAt: now
+          });
+          showToast('오늘의 일기가 저장되었습니다.');
+        }
+        closeEditor();
+      } catch (error) {
+        console.error('일기 저장 오류:', error);
+        showToast('저장 중 오류가 발생했습니다. 다시 시도해 주세요.');
+      } finally {
+        saveDiaryBtn.disabled = false;
+        saveDiaryBtn.classList.remove('opacity-60');
+      }
+    });
+
+    // 일기 삭제 처리
+    document.getElementById('deleteDiaryBtn').addEventListener('click', () => {
+      if (!currentDetailDiary) return;
+      confirmDeleteModal.classList.remove('hidden');
+    });
+
+    document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+      confirmDeleteModal.classList.add('hidden');
+    });
+
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+      if (!currentUser || !currentDetailDiary) return;
+      const targetId = currentDetailDiary.id;
+      confirmDeleteModal.classList.add('hidden');
+      closeDetailModal();
+
+      try {
+        const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'diaries', targetId);
+        await deleteDoc(docRef);
+        showToast('일기가 삭제되었습니다.');
+      } catch (error) {
+        console.error('일기 삭제 오류:', error);
+        showToast('삭제 중 오류가 발생했습니다.');
+      }
+    });
+
+    // 상세 보기에서 수정하기 클릭
+    document.getElementById('editFromDetailBtn').addEventListener('click', () => {
+      if (!currentDetailDiary) return;
+      const target = { ...currentDetailDiary };
+      closeDetailModal();
+      openEditor(target);
+    });
+
+    // 기분 버튼 이벤트 바인딩
+    document.querySelectorAll('.mood-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        updateMoodSelection(btn.dataset.mood);
+      });
+    });
+
+    // 에디터 열기/닫기 버튼
+    document.getElementById('openWriteBtn').addEventListener('click', () => openEditor());
+    document.getElementById('emptyWriteBtn').addEventListener('click', () => openEditor());
+    document.getElementById('closeEditorBtn').addEventListener('click', closeEditor);
+    document.getElementById('cancelEditorBtn').addEventListener('click', closeEditor);
+    document.getElementById('brandHomeBtn').addEventListener('click', () => {
+      closeEditor();
+      searchInput.value = '';
+      searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      renderDiaries();
+    });
+
+    // 상세 모달 닫기
+    document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+    detailModal.addEventListener('click', (e) => {
+      if (e.target === detailModal) closeDetailModal();
+    });
+
+    // 검색 입력 처리
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      if (searchQuery.length > 0) {
+        clearSearchBtn.classList.remove('hidden');
+      } else {
+        clearSearchBtn.classList.add('hidden');
+      }
+      renderDiaries();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      renderDiaries();
+    });
+
+    // 동기화 / 계정 모달 열기 & 닫기
+    document.getElementById('accountModalBtn').addEventListener('click', () => {
+      accountModal.classList.remove('hidden');
+    });
+    document.getElementById('closeAccountModalBtn').addEventListener('click', () => {
+      accountModal.classList.add('hidden');
+    });
+    accountModal.addEventListener('click', (e) => {
+      if (e.target === accountModal) accountModal.classList.add('hidden');
+    });
+
+    // User ID 복사 (execCommand 사용)
+    document.getElementById('copyUidBtn').addEventListener('click', () => {
+      if (!currentUser) return;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = currentUser.uid;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('고유 식별 코드가 복사되었습니다.');
+    });
+
+    // 현재 익명 계정에 이메일/비밀번호 연결 (다른 기기에서 동일 데이터 접근용)
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+
+      try {
+        const credential = EmailAuthProvider.credential(email, password);
+        await linkWithCredential(currentUser, credential);
+        showToast('이메일 계정이 연결되었습니다! 휴대폰에서도 같은 이메일로 로그인하세요.');
+        updateAccountUI(auth.currentUser);
+      } catch (error) {
+        console.error('계정 연결 오류:', error);
+        if (error.code === 'auth/email-already-in-use') {
+          showToast('이미 사용 중인 이메일입니다. [기존 계정으로 로그인]을 눌러주세요.');
+        } else if (error.code === 'auth/weak-password') {
+          showToast('비밀번호는 6자 이상으로 입력해 주세요.');
+        } else {
+          showToast('계정 등록에 실패했습니다. 입력 정보를 확인해 주세요.');
+        }
+      }
+    });
+
+    // 기존 이메일 계정으로 로그인 (휴대폰 등 새 기기에서 접속 시)
+    document.getElementById('loginAccountBtn').addEventListener('click', async () => {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      if (!email || !password) {
+        showToast('이메일과 비밀번호를 모두 입력해 주세요.');
+        return;
+      }
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        showToast('로그인되었습니다. 저장된 일기를 불러옵니다.');
+        accountModal.classList.add('hidden');
+      } catch (error) {
+        console.error('로그인 오류:', error);
+        showToast('이메일 또는 비밀번호가 올바르지 않습니다.');
+      }
+    });
+
+    // 로그아웃 후 새 익명 세션으로 전환
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      try {
+        await signOut(auth);
+        await signInAnonymously(auth);
+        showToast('로그아웃되었습니다.');
+      } catch (error) {
+        console.error('로그아웃 오류:', error);
+      }
+    });
+
+    function updateAccountUI(user) {
+      if (!user) return;
+      displayUserId.textContent = user.uid;
+      if (user.email) {
+        accountStatusText.textContent = user.email;
+        authLinkSection.classList.add('hidden');
+        loggedInSection.classList.remove('hidden');
+        loggedInEmail.textContent = user.email;
+      } else {
+        accountStatusText.textContent = '자동 동기화 중';
+        authLinkSection.classList.remove('hidden');
+        loggedInSection.classList.add('hidden');
+      }
+    }
+
+    // 초기 인증 및 데이터 구독 실행
+    async function initApp() {
+      renderTodayHeader();
+
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          currentUser = user;
+          updateAccountUI(user);
+          subscribeToUserDiaries(user);
+        }
+      });
+
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else if (!auth.currentUser) {
+          await signInAnonymously(auth);
+        }
+      } catch (error) {
+        console.error('초기 인증 오류:', error);
+        loadingState.classList.add('hidden');
+        showToast('서버 연결에 실패했습니다. 새로고침해 주세요.');
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
